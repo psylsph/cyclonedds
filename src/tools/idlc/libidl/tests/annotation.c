@@ -1706,7 +1706,11 @@ CU_Test(idl_annotation, string_value_bound)
     /* a wstring bound counts UTF-16 code units, not bytes */
     {"struct s { @default(\"éé\") wstring<2> m; };", IDL_RETCODE_OK},
     {"struct s { @default(\"abc\") wstring<2> m; };", IDL_RETCODE_OUT_OF_RANGE},
-    {"struct s { @default(\"😀\") wstring<1> m; };", IDL_RETCODE_OUT_OF_RANGE}
+    {"struct s { @default(\"😀\") wstring<1> m; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"typedef string<3> T; struct s { @default(\"abcd\") T m; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"typedef string<3> T; @annotation a { T v default \"abcd\"; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"typedef string<3> T; @annotation a { T v; }; @a(\"abcd\") struct s { long x; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"typedef wstring<2> W; struct s { @default(\"abc\") W m; };", IDL_RETCODE_OUT_OF_RANGE}
   };
   for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
     idl_pstate_t *pstate = NULL;
