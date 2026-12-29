@@ -754,7 +754,7 @@ static void delete_literal(idl_delete_context_t *ctx, void *ptr)
   (void)ctx;
   idl_literal_t *node = ptr;
   assert(idl_mask(node) & IDL_LITERAL);
-  if (idl_mask(node) & IDL_STRING)
+  if (idl_mask(node) & (IDL_STRING|IDL_WSTRING))
     idl_free(node->value.str);
   idl_free(node);
 }
@@ -3872,15 +3872,22 @@ idl_check_string_bound(
   const idl_literal_t *literal)
 {
   const void *type = idl_strip(type_spec, IDL_STRIP_ALIASES | IDL_STRIP_FORWARD);
-  /* wide strings have no literals yet, so only narrow strings carry a value */
-  if (idl_type(type) != IDL_STRING || idl_type(literal) != IDL_STRING)
+  const idl_type_t kind = idl_type(type);
+  if ((kind != IDL_STRING && kind != IDL_WSTRING) || idl_type(literal) != kind)
     return IDL_RETCODE_OK;
   /* idl_is_string() does not expect the string type of an annotation member */
-  const uint32_t bound = ((const idl_string_t *)type)->maximum;
+  const uint32_t bound = kind == IDL_STRING ? ((const idl_string_t *)type)->maximum : ((const idl_wstring_t *)type)->maximum;
   if (!bound)
     return IDL_RETCODE_OK;
 
-  const size_t length = strlen(literal->value.str);
+  /* a string bound counts bytes, a wstring bound UTF-16 code units */
+  size_t length = 0;
+  for (const unsigned char *c = (const unsigned char *)literal->value.str; *c; c++) {
+    if (kind == IDL_STRING)
+      length++;
+    else if ((*c & 0xc0) != 0x80)
+      length += *c >= 0xf0 ? 2u : 1u;
+  }
   if (length <= bound)
     return IDL_RETCODE_OK;
   idl_error(pstate, location, "String value exceeds the bound of %"PRIu32, bound);
