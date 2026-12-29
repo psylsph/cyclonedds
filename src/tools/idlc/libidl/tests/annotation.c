@@ -1709,3 +1709,18 @@ CU_Test(idl_annotation, constant_of_other_enum)
     idl_delete_pstate(pstate);
   }
 }
+
+CU_Test(idl_annotation, constant_redeclared)
+{
+  static const char * const tests[] = {
+    "const long a = 1; const long a = 2;",
+    "const long a = 1; const long b = 2; const long a = b;",
+    "enum e { e0 }; const e a = e0; const e b = a; const e a = b;",
+    "const string a = \"a\"; const string a = \"b\";"
+  };
+  for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
+    idl_pstate_t *pstate = NULL;
+    CU_ASSERT_NEQ (parse_string(IDL_FLAG_ANNOTATIONS, tests[i], &pstate), IDL_RETCODE_OK);
+    idl_delete_pstate(pstate);
+  }
+}
