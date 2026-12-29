@@ -721,6 +721,8 @@ idl_create_const(
     goto err_evaluate;
   /* evaluation consumed the expression, the caller releases the result on failure */
   *const_exprp = literal;
+  if ((ret = idl_check_string_bound(pstate, location, type_spec, literal)))
+    goto err_evaluate;
   node->const_expr = literal;
   if (!idl_scope(literal))
     ((idl_node_t *)literal)->parent = (idl_node_t*)node;
@@ -3478,7 +3480,7 @@ idl_create_annotation_member(
   const idl_location_t *location,
   idl_type_spec_t *type_spec,
   idl_declarator_t *declarator,
-  idl_const_expr_t *const_expr,
+  idl_const_expr_t **const_exprp,
   void *nodep)
 {
   idl_retcode_t ret;
@@ -3498,6 +3500,7 @@ idl_create_annotation_member(
     ((idl_node_t *)type_spec)->parent = (idl_node_t *)node;
   node->declarator = declarator;
   ((idl_node_t *)declarator)->parent = (idl_node_t *)node;
+  idl_const_expr_t *const_expr = *const_exprp;
   if (idl_is_enumerator(const_expr)) {
     assert(((idl_node_t *)const_expr)->references > 1);
     /* verify type specifier is an enum */
@@ -3519,6 +3522,10 @@ idl_create_annotation_member(
     if ((ret = idl_evaluate(pstate, const_expr, type, &literal)))
       goto err_evaluate;
     assert(literal);
+    /* evaluation consumed the expression, the caller releases the result on failure */
+    *const_exprp = literal;
+    if ((ret = idl_check_string_bound(pstate, location, type_spec, literal)))
+      goto err_evaluate;
     node->const_expr = literal;
     ((idl_node_t *)literal)->parent = (idl_node_t *)node;
   }
@@ -3855,6 +3862,29 @@ bool idl_is_annotation_appl(const void *ptr)
   /* an annotation application must have an annotation */
   assert(idl_mask(node->annotation) & IDL_ANNOTATION);
   return true;
+}
+
+idl_retcode_t
+idl_check_string_bound(
+  idl_pstate_t *pstate,
+  const idl_location_t *location,
+  const void *type_spec,
+  const idl_literal_t *literal)
+{
+  const void *type = idl_strip(type_spec, IDL_STRIP_ALIASES | IDL_STRIP_FORWARD);
+  /* wide strings have no literals yet, so only narrow strings carry a value */
+  if (idl_type(type) != IDL_STRING || idl_type(literal) != IDL_STRING)
+    return IDL_RETCODE_OK;
+  /* idl_is_string() does not expect the string type of an annotation member */
+  const uint32_t bound = ((const idl_string_t *)type)->maximum;
+  if (!bound)
+    return IDL_RETCODE_OK;
+
+  const size_t length = strlen(literal->value.str);
+  if (length <= bound)
+    return IDL_RETCODE_OK;
+  idl_error(pstate, location, "String value exceeds the bound of %"PRIu32, bound);
+  return IDL_RETCODE_OUT_OF_RANGE;
 }
 
 static void delete_annotation_appl(idl_delete_context_t *ctx, void *ptr)

@@ -1685,3 +1685,28 @@ CU_Test(idl_annotation, constant_redeclared)
     idl_delete_pstate(pstate);
   }
 }
+
+CU_Test(idl_annotation, string_value_bound)
+{
+  static const struct {
+    const char *str;
+    idl_retcode_t ret;
+  } tests[] = {
+    {"struct s { @default(\"abc\") string<3> m; };", IDL_RETCODE_OK},
+    {"struct s { @default(\"abcd\") string<3> m; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"struct s { @default(\"abcd\") string m; };", IDL_RETCODE_OK},
+    {"const string<3> c = \"abc\";", IDL_RETCODE_OK},
+    {"const string<3> c = \"abcd\";", IDL_RETCODE_OUT_OF_RANGE},
+    {"typedef string<3> T; const T c = \"abcd\";", IDL_RETCODE_OUT_OF_RANGE},
+    {"@annotation a { string<3> v default \"abcd\"; }; struct s { long x; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"@annotation a { string<3> v; }; @a(\"abcd\") struct s { long x; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"const string a = \"abcd\"; const string<3> b = a;", IDL_RETCODE_OUT_OF_RANGE},
+    {"const string a = \"abcd\"; struct s { @default(a) string<3> m; };", IDL_RETCODE_OUT_OF_RANGE},
+    {"const string a = \"abcd\"; @annotation n { string<3> v default a; };", IDL_RETCODE_OUT_OF_RANGE}
+  };
+  for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
+    idl_pstate_t *pstate = NULL;
+    CU_ASSERT_EQ (parse_string(IDL_FLAG_ANNOTATIONS, tests[i].str, &pstate), tests[i].ret);
+    idl_delete_pstate(pstate);
+  }
+}

@@ -455,6 +455,10 @@ annotate_default(
     literal->node.parent = (idl_node_t*)annotation_appl->parameters;
   }
 
+  idl_retcode_t bound = idl_check_string_bound(pstate, idl_location(annotation_appl), mem_spec, annotation_appl->parameters->const_expr);
+  if (bound)
+    return bound;
+
   ((idl_member_t *)node)->value.annotation = annotation_appl;
   ((idl_member_t *)node)->value.value = annotation_appl->parameters->const_expr;
 
@@ -1378,6 +1382,8 @@ eval(idl_pstate_t *pstate, void *node, idl_annotation_appl_t *appls)
       if (!idl_scope(literal))
         ((idl_node_t *)literal)->parent = (idl_node_t *)ap;
       ap->const_expr = literal;
+      if ((ret = idl_check_string_bound(pstate, idl_location(a), ap->member->type_spec, literal)))
+        return ret;
     }
   }
 
