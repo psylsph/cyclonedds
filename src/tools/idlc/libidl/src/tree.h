@@ -274,13 +274,14 @@ idl_check_bitmask_flags(
   const void *type_spec,
   const void *const_expr);
 
-/* A bitmask value must fit within the @bit_bound of its bitmask. */
+/* A bitmask value must fit within the @bit_bound of its bitmask. The bits above
+   it that a complement or negative number sets are removed. */
 idl_retcode_t
 idl_check_bitmask_value(
   idl_pstate_t *pstate,
   const idl_location_t *location,
   const void *type_spec,
-  const idl_literal_t *literal);
+  idl_literal_t *literal);
 
 idl_retcode_t
 idl_finalize_annotation_appl(

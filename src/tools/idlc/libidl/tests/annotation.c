@@ -1744,7 +1744,9 @@ CU_Test(idl_annotation, bitmask_value_of_other_bitmask)
     {BM "@annotation a { m v; }; @a(g0) struct s { long x; };", IDL_RETCODE_SEMANTIC_ERROR},
     /* bits without a flag are kept, as @data_representation relies on that */
     {BM "const m c = 4; struct s { @default(8) m x; };", IDL_RETCODE_OK},
-    {BM "const m c = ~f0;", IDL_RETCODE_OUT_OF_RANGE},
+    {BM "const m c = ~f0; const m d = -1; struct s { @default(-1) m x; };", IDL_RETCODE_OK},
+    {BM "struct s { @default(f0 | TRUE) m x; };", IDL_RETCODE_ILLEGAL_EXPRESSION},
+    {BM "const m c = f0 | \"s\";", IDL_RETCODE_ILLEGAL_EXPRESSION},
     {"@bit_bound(8) bitmask b { b0 }; const b c = 255;", IDL_RETCODE_OK},
     {"@bit_bound(8) bitmask b { b0 }; const b c = 256;", IDL_RETCODE_OUT_OF_RANGE},
     {"@bit_bound(8) bitmask b { b0 }; struct s { @default(256) b x; };", IDL_RETCODE_OUT_OF_RANGE},
@@ -1761,4 +1763,17 @@ CU_Test(idl_annotation, bitmask_value_of_other_bitmask)
     idl_delete_pstate(pstate);
   }
 #undef BM
+}
+
+CU_Test(idl_annotation, bitmask_complement)
+{
+  idl_pstate_t *pstate = NULL;
+  CU_ASSERT_EQ_FATAL (parse_string(IDL_FLAG_ANNOTATIONS, "@bit_bound(8) bitmask m { f0, f1 }; const m c = ~f0;", &pstate), IDL_RETCODE_OK);
+  CU_ASSERT_NEQ_FATAL (pstate, NULL);
+
+  const idl_const_t *constant = (const idl_const_t *)((const idl_node_t *)pstate->root)->next;
+  CU_ASSERT_FATAL (idl_is_const(constant));
+  CU_ASSERT_EQ (((const idl_literal_t *)constant->const_expr)->value.uint64, 0xfe);
+
+  idl_delete_pstate(pstate);
 }

@@ -725,8 +725,11 @@ static idl_type_t figure_type(idl_const_expr_t *const_expr)
 
   if (idl_mask(const_expr) & IDL_BINARY_OPERATOR) {
     const idl_type_t left = figure_type(((const idl_binary_expr_t *)const_expr)->left);
+    if (left != IDL_BITMASK)
+      return left;
     /* flags mixed with numbers give a number, whichever comes first */
-    return left == IDL_BITMASK ? figure_type(((const idl_binary_expr_t *)const_expr)->right) : left;
+    const idl_type_t right = figure_type(((const idl_binary_expr_t *)const_expr)->right);
+    return (right == IDL_OCTET || (right & IDL_INTEGER_TYPE)) ? right : left;
   }
   else if (idl_mask(const_expr) & IDL_UNARY_OPERATOR)
     return figure_type(((const idl_unary_expr_t *)const_expr)->right);

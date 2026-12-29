@@ -3882,7 +3882,7 @@ idl_check_bitmask_value(
   idl_pstate_t *pstate,
   const idl_location_t *location,
   const void *type_spec,
-  const idl_literal_t *literal)
+  idl_literal_t *literal)
 {
   const void *type = idl_strip(type_spec, IDL_STRIP_ALIASES | IDL_STRIP_FORWARD);
   if (!idl_is_bitmask(type) || idl_type(literal) != IDL_BITMASK)
@@ -3891,6 +3891,11 @@ idl_check_bitmask_value(
   const uint16_t bit_bound = ((const idl_bitmask_t *)type)->bit_bound.value;
   if (bit_bound >= 64 || !(literal->value.uint64 >> bit_bound))
     return IDL_RETCODE_OK;
+  /* values are computed in 64 bits, where ~ and -1 set all the higher ones */
+  if ((literal->value.uint64 >> bit_bound) == (UINT64_MAX >> bit_bound)) {
+    literal->value.uint64 &= (UINT64_C(1) << bit_bound) - 1;
+    return IDL_RETCODE_OK;
+  }
   idl_error(pstate, location, "Value does not fit the @bit_bound of bitmask %s", idl_identifier(type));
   return IDL_RETCODE_OUT_OF_RANGE;
 }
