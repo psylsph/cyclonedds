@@ -1724,3 +1724,23 @@ CU_Test(idl_annotation, constant_redeclared)
     idl_delete_pstate(pstate);
   }
 }
+
+CU_Test(idl_annotation, enum_member_default)
+{
+  static const struct {
+    const char *str;
+    idl_retcode_t ret;
+  } tests[] = {
+    {"enum e { e0, e1 }; @annotation a { e v default e1; };", IDL_RETCODE_OK},
+    {"enum e { e0, e1 }; const e c = e1; @annotation a { e v default c; };", IDL_RETCODE_OK},
+    {"enum e { e0, e1 }; typedef e T; @annotation a { T v default e1; };", IDL_RETCODE_OK},
+    {"enum e { e0 }; const e c = e0; @annotation a { e v default c; }; @a struct s { e m; };", IDL_RETCODE_OK},
+    {"enum e { e0 }; enum f { f0 }; @annotation a { e v default f0; };", IDL_RETCODE_SEMANTIC_ERROR},
+    {"enum e { e0 }; enum f { f0 }; const f c = f0; @annotation a { e v default c; };", IDL_RETCODE_SEMANTIC_ERROR}
+  };
+  for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
+    idl_pstate_t *pstate = NULL;
+    CU_ASSERT_EQ (parse_string(IDL_FLAG_ANNOTATIONS, tests[i].str, &pstate), tests[i].ret);
+    idl_delete_pstate(pstate);
+  }
+}
