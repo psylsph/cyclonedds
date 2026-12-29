@@ -248,7 +248,7 @@ idl_create_annotation_member(
   const idl_location_t *location,
   idl_type_spec_t *type_spec,
   idl_declarator_t *declarator,
-  idl_const_expr_t *default_value,
+  idl_const_expr_t **default_valuep,
   void *nodep);
 
 idl_retcode_t
@@ -264,6 +264,23 @@ idl_create_annotation(
   const idl_location_t *location,
   idl_name_t *name,
   void *nodep);
+
+/* Flags used in a value for a bitmask must be flags of that bitmask, which is
+   checked before evaluation as that only keeps the bits. */
+idl_retcode_t
+idl_check_bitmask_flags(
+  idl_pstate_t *pstate,
+  const idl_location_t *location,
+  const void *type_spec,
+  const void *const_expr);
+
+/* A bitmask value must fit within the @bit_bound of its bitmask. */
+idl_retcode_t
+idl_check_bitmask_value(
+  idl_pstate_t *pstate,
+  const idl_location_t *location,
+  const void *type_spec,
+  const idl_literal_t *literal);
 
 idl_retcode_t
 idl_finalize_annotation_appl(
