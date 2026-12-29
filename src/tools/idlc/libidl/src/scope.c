@@ -557,7 +557,8 @@ idl_resolve(
     }
   }
 
-  if (!entry) {
+  /* a part of the name without a scope of its own cannot contain the rest */
+  if (!entry || i < scoped_name->length) {
     if (kind != IDL_ANNOTATION_DECLARATION)
       idl_error(pstate, idl_location(scoped_name),
         "Scoped name '%s' cannot be resolved", scoped_name->identifier);
