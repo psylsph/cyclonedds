@@ -1744,3 +1744,25 @@ CU_Test(idl_annotation, enum_member_default)
     idl_delete_pstate(pstate);
   }
 }
+
+CU_Test(idl_annotation, parameter_types)
+{
+  static const struct {
+    const char *str;
+    idl_retcode_t ret;
+  } tests[] = {
+    {"enum e { e0 }; @annotation a { any v; }; @a(e0) struct s { long x; };", IDL_RETCODE_OK},
+    {"enum e { e0, e1 }; typedef e T; @annotation a { T v default e1; }; @a(e0) struct s { long x; };", IDL_RETCODE_OK},
+    {"enum e { e0 }; enum f { f0 }; typedef e T; @annotation a { T v; }; @a(f0) struct s { long x; };", IDL_RETCODE_SEMANTIC_ERROR},
+    {"typedef long T; @annotation a { T v; }; @a(1) struct s { long x; };", IDL_RETCODE_OK},
+    {"typedef string T; @annotation a { T v; }; @a(\"x\") struct s { long x; };", IDL_RETCODE_OK},
+    {"@annotation a { long v default -1; }; @a struct s { long x; };", IDL_RETCODE_OK},
+    {"const long c = 1; @annotation a { long v default c | 4; }; @a struct s { long x; };", IDL_RETCODE_OK},
+    {"@annotation a { long v default -\"s\"; };", IDL_RETCODE_ILLEGAL_EXPRESSION}
+  };
+  for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
+    idl_pstate_t *pstate = NULL;
+    CU_ASSERT_EQ (parse_string(IDL_FLAG_ANNOTATIONS, tests[i].str, &pstate), tests[i].ret);
+    idl_delete_pstate(pstate);
+  }
+}
