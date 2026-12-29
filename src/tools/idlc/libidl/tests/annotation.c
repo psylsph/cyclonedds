@@ -1670,3 +1670,28 @@ CU_Test(idl_annotation, idl_is_string_fix)
 
   idl_delete_pstate(pstate);
 }
+
+CU_Test(idl_annotation, scoped_name)
+{
+  static const struct {
+    const char *str;
+    idl_retcode_t ret;
+  } tests[] = {
+    {"@annotation Tag { long v default 1; }; @::Tag struct s { long x; };", IDL_RETCODE_OK},
+    {"module a { @annotation Tag { long v default 1; }; }; @a::Tag struct s { long x; };", IDL_RETCODE_OK},
+    {"module a { @annotation Tag { long v default 1; }; }; @::a::Tag(2) struct s { long x; };", IDL_RETCODE_OK},
+    {"module a { module b { @annotation Tag { long v; }; }; }; struct s { @a::b::Tag(v=2) long x; };", IDL_RETCODE_OK},
+    {"module a { @annotation Tag { long v; }; }; @a::Tag(\"s\") struct s { long x; };", IDL_RETCODE_ILLEGAL_EXPRESSION},
+    {"@unknown::Tag(1) struct s { long x; };", IDL_RETCODE_OK},
+    {"@::unknown struct s { long x; };", IDL_RETCODE_OK},
+    {"module _a { @annotation Tag { }; }; @_a::Tag struct s { long x; };", IDL_RETCODE_OK},
+    {"module a { @annotation Tag { }; }; module b { @a::Tag struct s { long x; }; };", IDL_RETCODE_OK},
+    /* after a space "::" starts the next name */
+    {"module m { typedef long T; }; struct s { @key ::m::T x; };", IDL_RETCODE_OK}
+  };
+  for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
+    idl_pstate_t *pstate = NULL;
+    CU_ASSERT_EQ (parse_string(IDL_FLAG_ANNOTATIONS, tests[i].str, &pstate), tests[i].ret);
+    idl_delete_pstate(pstate);
+  }
+}
