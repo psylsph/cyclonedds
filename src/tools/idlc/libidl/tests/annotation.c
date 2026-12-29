@@ -1758,6 +1758,9 @@ CU_Test(idl_annotation, parameter_types)
     {"typedef string T; @annotation a { T v; }; @a(\"x\") struct s { long x; };", IDL_RETCODE_OK},
     {"@annotation a { long v default -1; }; @a struct s { long x; };", IDL_RETCODE_OK},
     {"const long c = 1; @annotation a { long v default c | 4; }; @a struct s { long x; };", IDL_RETCODE_OK},
+    {"@annotation a { string v default -1; };", IDL_RETCODE_ILLEGAL_EXPRESSION},
+    {"@annotation a { boolean v default TRUE | FALSE; };", IDL_RETCODE_ILLEGAL_EXPRESSION},
+    {"enum e { e0 }; const string c = e0;", IDL_RETCODE_ILLEGAL_EXPRESSION},
     {"@annotation a { long v default -\"s\"; };", IDL_RETCODE_ILLEGAL_EXPRESSION}
   };
   for (size_t i = 0; i < sizeof(tests)/sizeof(tests[0]); i++) {
